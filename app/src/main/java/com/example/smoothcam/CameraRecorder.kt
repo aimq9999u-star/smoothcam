@@ -2,7 +2,11 @@ package com.example.smoothcam
 
 import android.content.ContentValues
 import android.content.Context
+import android.hardware.camera2.CameraMetadata
+import android.hardware.camera2.CaptureRequest
 import android.provider.MediaStore
+import androidx.camera.camera2.interop.Camera2Interop
+import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -16,7 +20,8 @@ import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 
-/** Modul B: rekam dengan stabilisasi bawaan CameraX. */
+/** Modul B: rekam dengan stabilisasi video (lewat Camera2 interop). */
+@OptIn(ExperimentalCamera2Interop::class)
 class CameraRecorder(private val context: Context) {
     private var recording: Recording? = null
     private var videoCapture: VideoCapture<Recorder>? = null
@@ -31,9 +36,12 @@ class CameraRecorder(private val context: Context) {
             val recorder = Recorder.Builder()
                 .setQualitySelector(QualitySelector.from(Quality.FHD))
                 .build()
-            val capture = VideoCapture.Builder(recorder)
-                .setVideoStabilizationEnabled(true)
-                .build()
+            val captureBuilder = VideoCapture.Builder(recorder)
+            Camera2Interop.Extender(captureBuilder).setCaptureRequestOption(
+                CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,
+                CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON
+            )
+            val capture = captureBuilder.build()
             provider.unbindAll()
             provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, capture)
             videoCapture = capture
